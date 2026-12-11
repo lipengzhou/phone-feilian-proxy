@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>手机飞连代理 · 图标设计</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; color: #18181b; background: #f4f4f5; font: 14px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
+main { width: 1080px; margin: 0 auto; padding: 42px 44px 30px; }
+header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+h1 { font-size: 27px; letter-spacing: -.8px; margin: 0 0 4px; }
+p { margin: 0; color: #71717a; }
+.tag { border: 1px solid #d4d4d8; border-radius: 999px; padding: 5px 12px; font-size: 12px; color: #52525b; }
+.top { display: grid; grid-template-columns: 440px 1fr; gap: 20px; }
+.panel { background: white; border: 1px solid #e4e4e7; border-radius: 20px; overflow: hidden; }
+.hero { min-height: 448px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 38%, #eaf3ff, #fafafa 72%); }
+.hero img { width: 260px; height: 260px; filter: drop-shadow(0 18px 20px #0041ff20); margin-bottom: 28px; }
+.hero strong { font-size: 20px; margin-bottom: 4px; }
+.detail { padding: 26px 28px; }
+h2 { font-size: 15px; margin: 0 0 18px; }
+.reference { display: flex; align-items: center; gap: 24px; margin-bottom: 23px; }
+.reference figure { text-align: center; margin: 0; }
+.reference img { height: 76px; width: 76px; border-radius: 17px; }
+figcaption { margin-top: 8px; color: #71717a; font-size: 12px; }
+.arrow { font-size: 24px; color: #a1a1aa; padding-bottom: 25px; }
+.note { font-size: 12px; color: #a1a1aa; margin-bottom: 20px; }
+.rule { height: 1px; background: #f0f0f2; margin: 20px 0; }
+.idea { display: flex; gap: 11px; align-items: center; margin: 10px 0; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: #0878ff; flex-shrink: 0; }
+.idea b { display: inline-block; width: 82px; font-size: 13px; }
+.idea span { font-size: 13px; color: #71717a; }
+.lower { display: grid; grid-template-columns: 440px 1fr; gap: 20px; margin-top: 20px; }
+.masks { padding: 24px 28px; }
+.variants { display: flex; justify-content: space-between; padding-top: 6px; }
+.variants figure { margin: 0; text-align: center; }
+.variants img { display: block; width: 82px; height: 82px; }
+.sizes { padding: 24px 28px; }
+.samples { display: flex; align-items: end; gap: 27px; margin: 20px 0 21px; }
+.sample { text-align: center; color: #a1a1aa; font-size: 11px; }
+.sample img { display: block; margin: 0 auto 7px; }
+.app-row { display: flex; align-items: center; gap: 12px; padding: 13px; background: #fafafa; border: 1px solid #e4e4e7; border-radius: 12px; }
+.app-row img { width: 38px; height: 38px; }
+.app-row b { font-size: 13px; }
+.app-row p { font-size: 11px; }
+footer { color: #a1a1aa; font-size: 11px; margin-top: 22px; display: flex; justify-content: space-between; }
+@media (max-width: 800px) { main { width: 100%; padding: 24px; } .top, .lower { grid-template-columns: 1fr; } .hero { min-height: 400px; } }
+</style>
+<main>
+  <header>
+    <div><h1>手机飞连代理</h1><p>手机连接飞连，分享给 Mac。</p></div>
+    <span class="tag">应用图标设计</span>
+  </header>
+  <div class="top">
+    <section class="panel hero">
+      <img src="icon-1024.png" alt="蓝色渐变底，白色手机轮廓与飞出的折纸箭头">
+      <strong>连接，从手机飞出去。</strong>
+      <p>手机 × 折纸飞翼</p>
+    </section>
+    <section class="panel detail">
+      <h2>从飞连的视觉延伸</h2>
+      <div class="reference">
+        <figure><img src="reference/feilian-xxxhdpi.png" alt="从手机提取的飞连原图"><figcaption>飞连原图</figcaption></figure>
+        <span class="arrow">→</span>
+        <figure><img src="icon-1024.png" alt="手机飞连代理新图标"><figcaption>手机飞连代理</figcaption></figure>
+      </div>
+      <p class="note">参考图取自手机已安装的飞连 3.3.28 · 192 × 192 px</p>
+      <div class="rule"></div>
+      <div class="idea"><i class="dot"></i><div><b>飞连蓝</b><span>延续原图的蓝色渐变</span></div></div>
+      <div class="idea"><i class="dot"></i><div><b>手机轮廓</b><span>突出连接由手机提供</span></div></div>
+      <div class="idea"><i class="dot"></i><div><b>向外飞翼</b><span>表达连接转发与共享</span></div></div>
+      <div class="idea"><i class="dot"></i><div><b>浅蓝折面</b><span>保留折纸的轻盈感</span></div></div>
+    </section>
+  </div>
+  <div class="lower">
+    <section class="panel masks">
+      <h2>桌面适配</h2>
+      <div class="variants">
+        <figure><img src="icon-adaptive.png" alt="圆角方形图标"><figcaption>圆角方形</figcaption></figure>
+        <figure><img src="icon-round.png" alt="圆形图标"><figcaption>圆形</figcaption></figure>
+        <figure><img src="icon-themed.png" alt="单色主题图标"><figcaption>单色主题</figcaption></figure>
+      </div>
+    </section>
+    <section class="panel sizes">
+      <h2>小尺寸识别</h2>
+      <div class="samples">
+        <div class="sample"><img src="../res/mipmap-xhdpi/ic_launcher.png" width="64" height="64" alt="64像素图标">64 px</div>
+        <div class="sample"><img src="../res/mipmap-mdpi/ic_launcher.png" width="48" height="48" alt="48像素图标">48 px</div>
+        <div class="sample"><img src="icon-1024.png" width="32" height="32" alt="32像素图标">32 px</div>
+        <div class="sample"><img src="icon-1024.png" width="24" height="24" alt="24像素图标">24 px</div>
+      </div>
+      <div class="app-row"><img src="icon-1024.png" alt="页面顶部图标"><div><b>手机飞连代理</b><p>让 Mac 通过手机连接飞连</p></div></div>
+    </section>
+  </div>
+  <footer><span>矢量母版 · Android 自适应图标 · 单色主题 · 通知图标</span><span>PhoneProxy / 2026.12</span></footer>
+</main>
+</html>

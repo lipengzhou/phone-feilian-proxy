@@ -1,0 +1,7 @@
+# 通用示例规则。使用规则模式前，请按需导入自己有权使用的规则。
+# example 域名和 192.0.2.0/24 均为文档示例，不对应真实组织网络。
+rules:
+  - DOMAIN,proxy.example,手机飞连
+  - DOMAIN-WILDCARD,*.proxy.example,手机飞连
+  - IP-CIDR,192.0.2.0/24,手机飞连
+  - MATCH,DIRECT

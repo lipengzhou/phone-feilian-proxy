@@ -1,4 +1,4 @@
-package com.phoneproxy.app;
+package com.feilianproxy.app;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -31,8 +31,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  * 域名用系统解析器（InetAddress）解析 → 自动使用飞连下发的 DNS。
  */
 public class ProxyService extends Service {
-    public static final String ACTION_START = "com.phoneproxy.app.action.START";
-    public static final String ACTION_STOP = "com.phoneproxy.app.action.STOP";
+    public static final String ACTION_START = "com.feilianproxy.app.action.START";
+    public static final String ACTION_STOP = "com.feilianproxy.app.action.STOP";
     public static final int PORT = ClashConfig.SOCKS_PORT;
     public static final int SUBSCRIPTION_PORT = SubscriptionServer.DEFAULT_PORT;
 
@@ -356,11 +356,11 @@ public class ProxyService extends Service {
     private Notification buildNotification() {
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         nm.createNotificationChannel(new NotificationChannel(
-                "proxy", "手机飞连代理", NotificationManager.IMPORTANCE_LOW));
+                "proxy", "飞连代理", NotificationManager.IMPORTANCE_LOW));
         PendingIntent pi = PendingIntent.getActivity(this, 0,
                 new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this, "proxy")
-                .setContentTitle("手机飞连代理运行中")
+                .setContentTitle("飞连代理运行中")
                 .setContentText("socks5://127.0.0.1:" + PORT)
                 .setSmallIcon(R.drawable.ic_proxy_notification)
                 .setOngoing(true)

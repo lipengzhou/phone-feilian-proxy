@@ -1,6 +1,6 @@
-# 手机飞连代理
+# 飞连代理
 
-<img src="design/icon-1024.png" width="96" alt="手机飞连代理图标">
+<img src="design/icon-1024.png" width="96" alt="飞连代理图标">
 
 ## 介绍
 

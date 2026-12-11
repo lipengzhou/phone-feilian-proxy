@@ -1,5 +1,5 @@
 #!/bin/bash
-# 构建「手机飞连代理」APK（纯命令行，无需 Gradle / Android Studio）
+# 构建「飞连代理」APK（纯命令行，无需 Gradle / Android Studio）
 # 依赖: JDK 17、Android SDK (platforms;android-34, build-tools;34.0.0)
 # 用法:
 #   ./build.sh             构建 APK → build/phone-proxy.apk

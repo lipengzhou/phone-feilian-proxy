@@ -1,4 +1,4 @@
-package com.phoneproxy.app;
+package com.feilianproxy.app;
 
 import android.app.Activity;
 import android.content.ClipData;
@@ -123,11 +123,11 @@ public class MainActivity extends Activity {
         LinearLayout header = row();
         ImageView logo = new ImageView(this);
         logo.setImageResource(R.drawable.ic_proxy_logo);
-        logo.setContentDescription("手机飞连代理");
+        logo.setContentDescription("飞连代理");
         header.addView(logo, new LinearLayout.LayoutParams(dp(42), dp(42)));
 
         LinearLayout titles = column();
-        titles.addView(text("手机飞连代理", 21, FOREGROUND, true));
+        titles.addView(text("飞连代理", 21, FOREGROUND, true));
         add(titles, text("让 Mac 通过手机连接飞连", 12, MUTED, false), 4);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1);
@@ -562,7 +562,7 @@ public class MainActivity extends Activity {
     private void copy(String value, String message) {
         if (value == null || value.isEmpty()) return;
         ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-        clipboard.setPrimaryClip(ClipData.newPlainText("手机飞连代理", value));
+        clipboard.setPrimaryClip(ClipData.newPlainText("飞连代理", value));
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
     }
 

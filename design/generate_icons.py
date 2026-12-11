@@ -2,7 +2,7 @@
 """Generate SVG, PNG and Android icons from one set of vector paths.
 
 Python standard library only; PNG export uses an installed Cairo library.
-On this Mac: python3 design/generate_icons.py
+Generate: python3 design/generate_icons.py
 """
 
 import ctypes as C

@@ -128,7 +128,7 @@ public class MainActivity extends Activity {
 
         LinearLayout titles = column();
         titles.addView(text("飞连代理", 21, FOREGROUND, true));
-        add(titles, text("让 Mac 通过手机连接飞连", 12, MUTED, false), 4);
+        add(titles, text("让其他设备通过手机连接飞连", 12, MUTED, false), 4);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1);
         titleLp.leftMargin = dp(12);
@@ -253,7 +253,7 @@ public class MainActivity extends Activity {
     }
 
     private void buildGuide(LinearLayout root) {
-        add(root, sectionTitle("连接指南", "在 Mac 上操作"), 20);
+        add(root, sectionTitle("连接指南", "在连接设备上操作"), 20);
         LinearLayout guide = card(16);
         add(root, guide, 10);
         LinearLayout tabs = row();
@@ -353,9 +353,9 @@ public class MainActivity extends Activity {
         guide.addView(importRules, importLp);
         TextView note = text("Clash 规则模式：按飞连极速规则分流。"
                 + "Clash 全局模式：在 GLOBAL 组选择手机节点，全部 TCP 连接走手机。"
-                + "Clash 直连模式：由 Mac 直接联网。"
+                + "Clash 直连模式：由客户端设备直接联网。"
                 + "极速规则有更新时，可导入新的规则 YAML，再到 Clash 更新订阅。"
-                + "手机代理仅支持 TCP。停止使用时关闭 TUN，并按需关闭系统代理。", 12, MUTED, false);
+                + "手机代理仅支持 TCP。停止使用时关闭客户端的 TUN/VPN 或系统代理。", 12, MUTED, false);
         note.setLineSpacing(dp(3), 1);
         add(guide, note, 14);
     }
@@ -391,29 +391,27 @@ public class MainActivity extends Activity {
         guideText.setText("1. 手机：点击上方「飞连 VPN」打开飞连并连接，"
                 + "再返回本 App 点击「启动代理」。\n\n"
                 + (usb
-                ? "2. 用 USB 数据线连接手机与 Mac，打开手机 USB 调试并允许这台电脑。"
-                    + "在 Mac 终端执行下方命令；若未安装 adb，先执行 brew install android-platform-tools。"
-                : "2. 手机与 Mac 连接同一 Wi-Fi，确认上方已显示局域网地址。"
+                ? "2. 用 USB 数据线连接手机与电脑，打开手机 USB 调试并允许这台电脑。"
+                    + "在电脑终端执行下方命令；若未安装 adb，请先安装 Android Platform Tools。"
+                : "2. 手机与客户端设备连接同一局域网，确认上方已显示局域网地址。"
                     + "启动代理后，复制本页的 HTTP 订阅地址。"));
         guideText.setLineSpacing(dp(4), 1);
         guideCommandRow.setVisibility(usb ? View.VISIBLE : View.GONE);
         guideCommand.setText("adb forward tcp:1080 tcp:1080");
         guideSetup.setText(usb
-                ? "3. Clash Verge → 订阅 → 新建 Local（本地）配置，"
-                    + "复制下方完整配置粘贴到编辑文件中，保存并使用。"
-                : "3. Clash Verge → 订阅：将上方地址粘贴到订阅链接输入框，"
-                    + "点击导入，然后选中使用这份订阅。无需手动编辑 YAML。"
-                    + "代理端口和 DNS/TUN 参数沿用软件设置。");
-        guideNode.setText("4. Clash Verge → 代理：选择「规则」模式按极速规则分流；"
+                ? "3. 在 Clash 或兼容客户端中新建配置，导入下方完整 YAML，保存并启用。"
+                : "3. 在 Clash 或兼容客户端中新建远程订阅，粘贴上方地址，导入并启用。"
+                    + "代理端口、DNS 和 TUN/VPN 参数沿用客户端设置。");
+        guideNode.setText("4. 在客户端选择「规则」模式按极速规则分流；"
                 + "选择「全局」模式后，在自动显示的 GLOBAL 组中选择「手机飞连」或 "
                 + (usb ? "Phone-VPN" : "Phone-VPN-LAN")
-                + "；选择「直连」模式则由 Mac 直接联网。"
-                + "首页开启「TUN 模式」；如提示服务未安装，先到设置 → 服务模式安装并启动，"
-                + "按提示授予管理员权限，再开启 TUN。TUN 开启后，系统代理可保持关闭。\n\n"
-                + "5. 在 Mac 访问网站验证：全局或命中极速规则的连接会增加本 App 的活跃连接数；直连由 Mac 自己联网。"
+                + "；选择「直连」模式则由客户端设备直接联网。"
+                + "需要接管设备流量时，按客户端支持的方式启用 TUN/VPN 或系统代理，"
+                + "并按提示授予必要权限。不同客户端的入口可能不同。\n\n"
+                + "5. 在客户端设备访问网站验证：全局或命中极速规则的连接会增加本 App 的活跃连接数；直连由客户端设备自己联网。"
                 + (usb ? "重新插拔 USB 或重启后，需要再次执行第 2 步端口转发命令。"
-                    : "以后在 Clash 的订阅卡片点击更新即可重新下载；"
-                        + "可设置自动更新间隔。手机 IP 改变时，先重启代理，再修改订阅链接。"));
+                    : "以后在客户端更新订阅即可重新下载；支持自动更新的客户端可设置更新间隔。"
+                        + "手机 IP 改变时，先重启代理，再修改订阅链接。"));
         refreshGuideConfig();
     }
 

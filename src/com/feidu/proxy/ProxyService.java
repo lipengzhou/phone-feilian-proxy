@@ -1,4 +1,4 @@
-package com.feilianproxy.app;
+package com.feidu.proxy;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -25,18 +25,20 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * 前台服务：在手机 0.0.0.0:1080 起一个无认证的 SOCKS5（仅 CONNECT）代理。
+ * 前台服务：在手机起一个无认证的 SOCKS5（仅 CONNECT）代理，端口从 1080 起递增。
  * 监听所有网卡：既支持 USB（adb forward 走回环），也支持同一局域网内直连手机 IP。
- * 出站连接由 App 进程发起 → 走手机默认网络（飞连 VPN 生效）；
- * 域名用系统解析器（InetAddress）解析 → 自动使用飞连下发的 DNS。
+ * 出站连接由 App 进程发起，按手机当前的系统网络路由转发；
+ * 域名使用系统解析器（InetAddress）解析。
  */
 public class ProxyService extends Service {
-    public static final String ACTION_START = "com.feilianproxy.app.action.START";
-    public static final String ACTION_STOP = "com.feilianproxy.app.action.STOP";
-    public static final int PORT = ClashConfig.SOCKS_PORT;
-    public static final int SUBSCRIPTION_PORT = SubscriptionServer.DEFAULT_PORT;
+    public static final String ACTION_START = "com.feidu.proxy.action.START";
+    public static final String ACTION_STOP = "com.feidu.proxy.action.STOP";
+    public static final int DEFAULT_PORT = ClashConfig.DEFAULT_SOCKS_PORT;
+    public static final int DEFAULT_SUBSCRIPTION_PORT = SubscriptionServer.DEFAULT_PORT;
 
     private static volatile boolean running = false;
+    private static volatile int proxyPort = DEFAULT_PORT;
+    private static volatile int subscriptionPort = DEFAULT_SUBSCRIPTION_PORT;
     public static volatile String lastError = null;
 
     private static final AtomicInteger connections = new AtomicInteger(0);
@@ -60,6 +62,8 @@ public class ProxyService extends Service {
     private WifiManager.WifiLock wifiLock;
 
     public static boolean isRunning() { return running; }
+    public static int proxyPort() { return proxyPort; }
+    public static int subscriptionPort() { return subscriptionPort; }
     public static int activeConnections() { return connections.get(); }
     public static boolean isSubscriptionRunning() {
         SubscriptionServer server = subscriptionServer;
@@ -74,11 +78,11 @@ public class ProxyService extends Service {
         RulesStore rules = subscriptionRules;
         if (!running || rules == null) return;
         String host = NetworkAddress.lanIpv4();
-        subscriptionSnapshot = createSubscriptionSnapshot(host, rules.load());
+        subscriptionSnapshot = createSubscriptionSnapshot(host, proxyPort, rules.load());
     }
 
-    private static SubscriptionSnapshot createSubscriptionSnapshot(String host, String rules) throws IOException {
-        return new SubscriptionSnapshot(host, host == null ? null : ClashConfig.generate(host, rules));
+    private static SubscriptionSnapshot createSubscriptionSnapshot(String host, int port, String rules) throws IOException {
+        return new SubscriptionSnapshot(host, host == null ? null : ClashConfig.generate(host, port, rules));
     }
 
     @Override public IBinder onBind(Intent intent) { return null; }
@@ -94,6 +98,12 @@ public class ProxyService extends Service {
         }
         startForeground(1, buildNotification());
         startProxy();
+        if (!running) {
+            stopForeground(true);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        startForeground(1, buildNotification());
         return START_STICKY;
     }
 
@@ -102,17 +112,16 @@ public class ProxyService extends Service {
         lastError = null;
         ServerSocket ss = null;
         SubscriptionServer http = null;
-        String stage = "SOCKS5 :" + PORT;
+        String stage = "SOCKS5（从 :" + DEFAULT_PORT + " 起）";
         try {
-            ss = new ServerSocket();
-            ss.setReuseAddress(true);
             // 监听 0.0.0.0：USB(adb forward) 与局域网直连都可用
-            ss.bind(new InetSocketAddress(PORT), 50);
+            ss = PortListener.bind(DEFAULT_PORT, 50);
+            int boundProxyPort = ss.getLocalPort();
             stage = "订阅规则";
             final RulesStore rules = new RulesStore(this);
             String ruleText = rules.load();
             String host = NetworkAddress.lanIpv4();
-            subscriptionSnapshot = createSubscriptionSnapshot(host, ruleText);
+            subscriptionSnapshot = createSubscriptionSnapshot(host, boundProxyPort, ruleText);
             http = new SubscriptionServer(new SubscriptionServer.ConfigProvider() {
                 @Override public String config() throws IOException {
                     SubscriptionSnapshot snapshot = subscriptionSnapshot;
@@ -121,11 +130,13 @@ public class ProxyService extends Service {
                     return snapshot.yaml;
                 }
             });
-            stage = "HTTP 订阅 :" + SUBSCRIPTION_PORT;
-            http.start(SUBSCRIPTION_PORT);
+            stage = "HTTP 订阅（从 :" + DEFAULT_SUBSCRIPTION_PORT + " 起）";
+            http.start(DEFAULT_SUBSCRIPTION_PORT);
             serverSocket = ss;
             subscriptionServer = http;
             subscriptionRules = rules;
+            proxyPort = boundProxyPort;
+            subscriptionPort = http.port();
         } catch (IOException e) {
             if (http != null) http.stop();
             try { if (ss != null) ss.close(); } catch (IOException ignored) {}
@@ -266,7 +277,7 @@ public class ProxyService extends Service {
 
                 target = new Socket();
                 target.setTcpNoDelay(true);
-                InetAddress[] addrs = InetAddress.getAllByName(host); // 系统 DNS → 飞连 DNS
+                InetAddress[] addrs = InetAddress.getAllByName(host); // 使用手机系统 DNS
                 IOException last = null;
                 boolean connected = false;
                 for (InetAddress a : addrs) {
@@ -356,12 +367,12 @@ public class ProxyService extends Service {
     private Notification buildNotification() {
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         nm.createNotificationChannel(new NotificationChannel(
-                "proxy", "飞连代理", NotificationManager.IMPORTANCE_LOW));
+                "proxy", "飞渡", NotificationManager.IMPORTANCE_LOW));
         PendingIntent pi = PendingIntent.getActivity(this, 0,
                 new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this, "proxy")
-                .setContentTitle("飞连代理运行中")
-                .setContentText("socks5://127.0.0.1:" + PORT)
+                .setContentTitle(running ? "飞渡运行中" : "飞渡启动中")
+                .setContentText(running ? "socks5://127.0.0.1:" + proxyPort : "正在选择可用端口")
                 .setSmallIcon(R.drawable.ic_proxy_notification)
                 .setOngoing(true)
                 .setContentIntent(pi)

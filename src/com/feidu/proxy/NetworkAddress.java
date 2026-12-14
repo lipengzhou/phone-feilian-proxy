@@ -1,4 +1,4 @@
-package com.feilianproxy.app;
+package com.feidu.proxy;
 
 import java.net.Inet4Address;
 import java.net.InetAddress;

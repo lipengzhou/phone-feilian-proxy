@@ -1,4 +1,4 @@
-package com.feilianproxy.app;
+package com.feidu.proxy;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -8,7 +8,7 @@ import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
 
 final class ClashConfig {
-    static final int SOCKS_PORT = 1080;
+    static final int DEFAULT_SOCKS_PORT = 1080;
     private static final int MAX_RULE_BYTES = 512 * 1024;
 
     private ClashConfig() {}
@@ -25,7 +25,6 @@ final class ClashConfig {
     }
 
     static String extractRules(String yaml) throws IOException {
-        yaml = extractSpeedSection(yaml);
         StringBuilder rules = new StringBuilder("rules:\n");
         boolean inside = false;
         boolean fallback = false;
@@ -53,9 +52,8 @@ final class ClashConfig {
                 continue;
             }
             if (fallback) throw new IOException("MATCH,DIRECT 必须放在规则末尾");
-            if (parts.length != 3 || !("手机飞连".equals(parts[2])
-                    || "Phone-VPN".equals(parts[2]) || "Phone-VPN-LAN".equals(parts[2]))) {
-                throw new IOException("规则目标必须是手机飞连或手机代理节点");
+            if (parts.length != 3 || parts[2].trim().isEmpty()) {
+                throw new IOException("规则需要包含类型、匹配项和目标");
             }
             String type = parts[0];
             if ("DOMAIN".equals(type) || "DOMAIN-WILDCARD".equals(type)) {
@@ -63,12 +61,14 @@ final class ClashConfig {
             } else if ("IP-CIDR".equals(type) || "IP-CIDR6".equals(type)) {
                 validateNetwork(parts[1], "IP-CIDR6".equals(type));
             } else {
-                throw new IOException("仅支持极速域名和 IP 网段规则");
+                throw new IOException("仅支持域名和 IP 网段规则");
             }
-            rules.append("  - ").append(type).append(',').append(parts[1]).append(",手机飞连\n");
+            // 保留显式直连规则，其余目标统一映射到当前手机代理。
+            String target = "DIRECT".equals(parts[2].trim()) ? "DIRECT" : "手机代理";
+            rules.append("  - ").append(type).append(',').append(parts[1]).append(',').append(target).append('\n');
             count++;
         }
-        if (!inside || count == 0 || !fallback) throw new IOException("文件需要包含极速规则和 MATCH,DIRECT");
+        if (!inside || count == 0 || !fallback) throw new IOException("文件需要包含分流规则和 MATCH,DIRECT");
         return rules.append("  - MATCH,DIRECT\n").toString();
     }
 
@@ -97,32 +97,16 @@ final class ClashConfig {
         }
     }
 
-    private static String extractSpeedSection(String yaml) {
-        // 兼容此前导出的三选项订阅，导入时只保留其中的极速规则。
-        boolean subRules = false;
-        boolean inside = false;
-        StringBuilder selected = new StringBuilder("rules:\n");
-        for (String line : yaml.split("\r?\n")) {
-            if (line.trim().equals("sub-rules:")) { subRules = true; continue; }
-            if (!subRules) continue;
-            if (line.equals("  极速规则:")) { inside = true; continue; }
-            if (!inside) continue;
-            if (!line.trim().isEmpty() && !line.startsWith("    ")) break;
-            selected.append(line.replaceFirst("^  ", "")
-                    .replace(",全局", ",手机飞连").replace("MATCH,直连", "MATCH,DIRECT")).append('\n');
-        }
-        return inside ? selected.toString() : yaml;
-    }
-
-    static String generate(String host, String rules) throws IOException {
+    static String generate(String host, int port, String rules) throws IOException {
         if (host == null || !host.matches("[0-9.]+")) throw new IOException("请先连接 Wi-Fi，获取局域网地址");
+        if (port < 1 || port > 65535) throw new IOException("代理端口必须在 1–65535 之间");
         validateNetwork(host + "/32", false);
-        String node = "127.0.0.1".equals(host) ? "Phone-VPN" : "Phone-VPN-LAN";
+        String node = "127.0.0.1".equals(host) ? "Phone-Proxy" : "Phone-Proxy-LAN";
         return "proxies:\n  - name: " + node + "\n    type: socks5\n    server: " + host
-                + "\n    port: " + SOCKS_PORT + "\n    udp: false\n\n"
+                + "\n    port: " + port + "\n    udp: false\n\n"
                 + "proxy-groups:\n  - name: GLOBAL\n    type: select\n    proxies:\n"
-                + "      - 手机飞连\n      - " + node + "\n      - DIRECT\n"
-                + "  - name: 手机飞连\n    type: select\n    proxies:\n      - " + node
+                + "      - 手机代理\n      - " + node + "\n      - DIRECT\n"
+                + "  - name: 手机代理\n    type: select\n    proxies:\n      - " + node
                 + "\n\n" + rules;
     }
 }

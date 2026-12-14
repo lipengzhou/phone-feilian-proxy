@@ -1,4 +1,4 @@
-package com.feilianproxy.app;
+package com.feidu.proxy;
 
 import android.content.Context;
 import android.util.AtomicFile;
@@ -49,7 +49,7 @@ final class RulesStore {
         }
     }
 
-    String config(String host) throws IOException {
-        return ClashConfig.generate(host, load());
+    String config(String host, int port) throws IOException {
+        return ClashConfig.generate(host, port, load());
     }
 }

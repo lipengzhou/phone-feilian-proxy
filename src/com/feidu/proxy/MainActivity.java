@@ -1,4 +1,4 @@
-package com.feilianproxy.app;
+package com.feidu.proxy;
 
 import android.app.Activity;
 import android.content.ClipData;
@@ -15,10 +15,6 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
-import android.net.ConnectivityManager;
-import android.net.LinkProperties;
-import android.net.Network;
-import android.net.NetworkCapabilities;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -35,7 +31,6 @@ import android.widget.Toast;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.InetAddress;
 
 public class MainActivity extends Activity {
     // Neutral shadcn palette, shared by all native controls.
@@ -46,15 +41,12 @@ public class MainActivity extends Activity {
     private static final int BORDER = 0xFFE4E4E7;
     private static final int SOFT = 0xFFF4F4F5;
     private static final int GREEN = 0xFF15803D;
-    private static final int AMBER = 0xFF92400E;
-    private static final String FEILIAN_PACKAGE = "com.volcengine.corplink";
     private static final int IMPORT_RULES = 101;
 
     private TextView statusView;
-    private TextView vpnView;
-    private TextView vpnHint;
     private TextView connView;
     private TextView lanView;
+    private TextView usbView;
     private TextView errorView;
     private Button toggleBtn;
     private Button lanCopy;
@@ -74,7 +66,9 @@ public class MainActivity extends Activity {
     private RulesStore rulesStore;
     private String lanHost;
     private String lanAddress;
+    private String usbAddress;
     private int selectedGuide;
+    private int guidePort = -1;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable refresh = new Runnable() {
@@ -123,12 +117,12 @@ public class MainActivity extends Activity {
         LinearLayout header = row();
         ImageView logo = new ImageView(this);
         logo.setImageResource(R.drawable.ic_proxy_logo);
-        logo.setContentDescription("飞连代理");
+        logo.setContentDescription("飞渡");
         header.addView(logo, new LinearLayout.LayoutParams(dp(42), dp(42)));
 
         LinearLayout titles = column();
-        titles.addView(text("飞连代理", 21, FOREGROUND, true));
-        add(titles, text("让其他设备通过手机连接飞连", 12, MUTED, false), 4);
+        titles.addView(text("飞渡", 21, FOREGROUND, true));
+        add(titles, text("让其他设备通过手机网络连接", 12, MUTED, false), 4);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1);
         titleLp.leftMargin = dp(12);
@@ -148,38 +142,14 @@ public class MainActivity extends Activity {
         heading.addView(statusView);
         card.addView(heading);
 
-        LinearLayout metrics = row();
-        metrics.setGravity(Gravity.TOP);
-        LinearLayout vpn = column();
-        vpn.setMinimumHeight(dp(48));
-        vpn.setBackground(ripple(0x00000000, 6, false));
-        vpn.setFocusable(true);
-        vpn.setContentDescription("打开飞连 App");
-        vpn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { openFeilian(); }
-        });
-        vpn.addView(text("飞连 VPN  ↗", 12, MUTED, false));
-        vpnView = text("", 18, FOREGROUND, true);
-        add(vpn, vpnView, 6);
-        weighted(metrics, vpn);
-
-        View separator = new View(this);
-        separator.setBackgroundColor(BORDER);
-        LinearLayout.LayoutParams separatorLp = new LinearLayout.LayoutParams(dp(1), dp(42));
-        separatorLp.leftMargin = dp(16);
-        separatorLp.rightMargin = dp(20);
-        metrics.addView(separator, separatorLp);
-
-        LinearLayout connections = column();
+        LinearLayout connections = row();
         connections.addView(text("活跃连接", 12, MUTED, false));
         connView = text("0", 21, FOREGROUND, true);
-        add(connections, connView, 3);
-        weighted(metrics, connections);
-        add(card, metrics, 20);
-
-        vpnHint = text("", 12, MUTED, false);
-        vpnHint.setLineSpacing(dp(3), 1);
-        add(card, vpnHint, 12);
+        LinearLayout.LayoutParams countLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        countLp.leftMargin = dp(12);
+        connections.addView(connView, countLp);
+        add(card, connections, 16);
 
         errorView = text("", 12, 0xFFB91C1C, false);
         errorView.setPadding(dp(10), dp(10), dp(10), dp(10));
@@ -220,7 +190,8 @@ public class MainActivity extends Activity {
         lineLp.leftMargin = dp(16);
         lineLp.rightMargin = dp(16);
         addresses.addView(line, lineLp);
-        addAddress(addresses, "usb", "USB · 备用", "socks5://127.0.0.1:" + ProxyService.PORT, false);
+        usbAddress = "socks5://127.0.0.1:" + ProxyService.proxyPort();
+        addAddress(addresses, "usb", "USB · 备用", usbAddress, false);
     }
 
     private void addAddress(LinearLayout parent, String symbol, String label,
@@ -241,13 +212,15 @@ public class MainActivity extends Activity {
         Button copy = copyButton(lan ? "复制局域网地址" : "复制 USB 地址");
         copy.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                copy(lan ? lanAddress : address, "代理地址已复制");
+                copy(lan ? lanAddress : usbAddress, "代理地址已复制");
             }
         });
         item.addView(copy, new LinearLayout.LayoutParams(dp(44), dp(44)));
         if (lan) {
             lanView = value;
             lanCopy = copy;
+        } else {
+            usbView = value;
         }
         parent.addView(item);
     }
@@ -334,7 +307,7 @@ public class MainActivity extends Activity {
         guideNode = text("", 13, FOREGROUND, false);
         guideNode.setLineSpacing(dp(4), 1);
         add(guide, guideNode, 16);
-        Button importRules = button("更新极速规则文件", SURFACE, FOREGROUND, true);
+        Button importRules = button("导入分流规则", SURFACE, FOREGROUND, true);
         importRules.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT)
@@ -351,10 +324,10 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
         importLp.topMargin = dp(14);
         guide.addView(importRules, importLp);
-        TextView note = text("Clash 规则模式：按飞连极速规则分流。"
+        TextView note = text("Clash 规则模式：按导入的规则分流，未匹配的流量直连。"
                 + "Clash 全局模式：在 GLOBAL 组选择手机节点，全部 TCP 连接走手机。"
                 + "Clash 直连模式：由客户端设备直接联网。"
-                + "极速规则有更新时，可导入新的规则 YAML，再到 Clash 更新订阅。"
+                + "分流规则有更新时，可导入新的规则 YAML，再到 Clash 更新订阅。"
                 + "手机代理仅支持 TCP。停止使用时关闭客户端的 TUN/VPN 或系统代理。", 12, MUTED, false);
         note.setLineSpacing(dp(3), 1);
         add(guide, note, 14);
@@ -391,8 +364,7 @@ public class MainActivity extends Activity {
         guideText.setText((usb
                 ? "备用方式：手机与客户端不在同一局域网或无法互通时，可使用 USB 连接。\n\n"
                 : "推荐方式：手机与客户端在同一局域网时，直接连接，无需数据线。\n\n")
-                + "1. 手机：点击上方「飞连 VPN」打开飞连并连接，"
-                + "再返回本 App 点击「启动代理」。\n\n"
+                + "1. 手机：确认手机网络可用，在本 App 点击「启动代理」。\n\n"
                 + (usb
                 ? "2. 用 USB 数据线连接手机与电脑，打开手机 USB 调试并允许这台电脑。"
                     + "在电脑终端执行下方命令；若未安装 adb，请先安装 Android Platform Tools。"
@@ -400,25 +372,28 @@ public class MainActivity extends Activity {
                     + "启动代理后，复制本页的 HTTP 订阅地址。"));
         guideText.setLineSpacing(dp(4), 1);
         guideCommandRow.setVisibility(usb ? View.VISIBLE : View.GONE);
-        guideCommand.setText("adb forward tcp:1080 tcp:1080");
         guideSetup.setText(usb
                 ? "3. 在 Clash 或兼容客户端中新建配置，导入下方完整 YAML，保存并启用。"
                 : "3. 在 Clash 或兼容客户端中新建远程订阅，粘贴上方地址，导入并启用。"
                     + "代理端口、DNS 和 TUN/VPN 参数沿用客户端设置。");
-        guideNode.setText("4. 在客户端选择「规则」模式按极速规则分流；"
-                + "选择「全局」模式后，在自动显示的 GLOBAL 组中选择「手机飞连」或 "
-                + (usb ? "Phone-VPN" : "Phone-VPN-LAN")
+        guideNode.setText("4. 在客户端选择「规则」模式按导入的规则分流；"
+                + "选择「全局」模式后，在自动显示的 GLOBAL 组中选择「手机代理」或 "
+                + (usb ? "Phone-Proxy" : "Phone-Proxy-LAN")
                 + "；选择「直连」模式则由客户端设备直接联网。"
                 + "需要接管设备流量时，按客户端支持的方式启用 TUN/VPN 或系统代理，"
                 + "并按提示授予必要权限。不同客户端的入口可能不同。\n\n"
-                + "5. 在客户端设备访问网站验证：全局或命中极速规则的连接会增加本 App 的活跃连接数；直连由客户端设备自己联网。"
+                + "5. 在客户端设备访问网站验证：全局或命中分流规则的连接会增加本 App 的活跃连接数；直连由客户端设备自己联网。"
                 + (usb ? "重新插拔 USB 或重启后，需要再次执行第 2 步端口转发命令。"
                     : "以后在客户端更新订阅即可重新下载；支持自动更新的客户端可设置更新间隔。"
-                        + "手机 IP 改变时，先重启代理，再修改订阅链接。"));
+                        + "手机 IP 改变时，先重启代理，再修改订阅链接；"
+                        + "订阅端口改变时修改链接，代理端口改变后更新订阅。"));
         refreshGuideConfig();
     }
 
     private void refreshGuideConfig() {
+        int port = ProxyService.proxyPort();
+        guidePort = port;
+        guideCommand.setText("adb forward tcp:" + port + " tcp:" + port);
         boolean usb = selectedGuide == 0;
         String host = usb ? "127.0.0.1" : lanHost;
         boolean ready = host != null;
@@ -429,7 +404,7 @@ public class MainActivity extends Activity {
             return;
         }
         try {
-            guideConfig.setText(rulesStore.config(host));
+            guideConfig.setText(rulesStore.config(host, port));
         } catch (IOException failure) {
             guideConfig.setText("无法读取订阅规则：" + failure.getMessage());
             guideConfigCopy.setEnabled(false);
@@ -444,7 +419,7 @@ public class MainActivity extends Activity {
             rulesStore.importRules(input);
             ProxyService.refreshSubscription();
             refreshGuideConfig();
-            Toast.makeText(this, "极速规则已更新，请在 Clash 更新订阅", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "分流规则已更新，请在 Clash 更新订阅", Toast.LENGTH_LONG).show();
         } catch (IOException | SecurityException failure) {
             Toast.makeText(this, "导入失败：" + failure.getMessage(), Toast.LENGTH_LONG).show();
         }
@@ -477,8 +452,11 @@ public class MainActivity extends Activity {
         String ip = wifiIp();
         boolean addressChanged = ip == null ? lanHost != null : !ip.equals(lanHost);
         lanHost = ip;
-        if (addressChanged && selectedGuide == 1) refreshGuideConfig();
-        lanAddress = ip == null ? null : "socks5://" + ip + ":" + ProxyService.PORT;
+        int port = ProxyService.proxyPort();
+        if ((addressChanged && selectedGuide == 1) || port != guidePort) refreshGuideConfig();
+        lanAddress = ip == null ? null : "socks5://" + ip + ":" + port;
+        usbAddress = "socks5://127.0.0.1:" + port;
+        if (!usbAddress.contentEquals(usbView.getText())) usbView.setText(usbAddress);
         String addressText = lanAddress == null ? "连接 Wi-Fi 后显示地址" : lanAddress;
         if (!addressText.contentEquals(lanView.getText())) lanView.setText(addressText);
         lanView.setTextColor(lanAddress == null ? MUTED : FOREGROUND);
@@ -487,7 +465,7 @@ public class MainActivity extends Activity {
         boolean subscriptionReady = lanHost != null && ProxyService.isSubscriptionRunning()
                 && lanHost.equals(ProxyService.subscriptionHost());
         subscriptionAddress = subscriptionReady
-                ? "http://" + lanHost + ":" + ProxyService.SUBSCRIPTION_PORT + "/subscribe" : null;
+                ? "http://" + lanHost + ":" + ProxyService.subscriptionPort() + "/subscribe" : null;
         String subscriptionText = subscriptionAddress != null ? subscriptionAddress
                 : lanHost == null ? "连接 Wi-Fi 后显示订阅地址"
                 : ProxyService.isSubscriptionRunning() ? "请重启代理，生成当前 IP 的订阅"
@@ -499,71 +477,16 @@ public class MainActivity extends Activity {
         String error = ProxyService.lastError;
         errorView.setVisibility(error == null ? View.GONE : View.VISIBLE);
         errorView.setText(error == null ? "" : error);
-        refreshVpn();
-    }
-
-    private void refreshVpn() {
-        try {
-            ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
-            Network vpn = findVpnNetwork(cm);
-            if (vpn == null) {
-                vpnView.setText("未连接");
-                vpnView.setTextColor(AMBER);
-                vpnHint.setText("访问公司网络前，请先在手机上连接飞连。");
-                return;
-            }
-            LinkProperties lp = cm.getLinkProperties(vpn);
-            StringBuilder dns = new StringBuilder();
-            if (lp != null && lp.getDnsServers() != null) {
-                for (InetAddress address : lp.getDnsServers()) {
-                    if (dns.length() > 0) dns.append(", ");
-                    dns.append(address.getHostAddress());
-                }
-            }
-            vpnView.setText("已连接");
-            vpnView.setTextColor(GREEN);
-            vpnHint.setText(dns.length() > 0 ? "DNS · " + dns : "出站连接通过手机默认网络转发。");
-        } catch (Throwable ignored) {
-            vpnView.setText("检测失败");
-            vpnView.setTextColor(AMBER);
-            vpnHint.setText("暂时无法读取 VPN 状态，请检查手机网络。");
-        }
     }
 
     private String wifiIp() {
         return NetworkAddress.lanIpv4();
     }
 
-    private Network findVpnNetwork(ConnectivityManager cm) {
-        Network active = cm.getActiveNetwork();
-        NetworkCapabilities ac = active == null ? null : cm.getNetworkCapabilities(active);
-        if (ac != null && ac.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return active;
-        for (Network network : cm.getAllNetworks()) {
-            NetworkCapabilities capabilities = cm.getNetworkCapabilities(network);
-            if (capabilities != null && capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
-                return network;
-            }
-        }
-        return null;
-    }
-
-    private void openFeilian() {
-        Intent launch = getPackageManager().getLaunchIntentForPackage(FEILIAN_PACKAGE);
-        if (launch == null) {
-            Toast.makeText(this, "未找到飞连，请先安装飞连 App", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        try {
-            startActivity(launch);
-        } catch (ActivityNotFoundException | SecurityException ignored) {
-            Toast.makeText(this, "无法打开飞连，请手动打开飞连 App", Toast.LENGTH_SHORT).show();
-        }
-    }
-
     private void copy(String value, String message) {
         if (value == null || value.isEmpty()) return;
         ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-        clipboard.setPrimaryClip(ClipData.newPlainText("飞连代理", value));
+        clipboard.setPrimaryClip(ClipData.newPlainText("飞渡", value));
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
     }
 

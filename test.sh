@@ -14,9 +14,12 @@ TEST_OUT="$(mktemp -d)"
 trap 'rm -rf "$TEST_OUT"' EXIT
 
 javac -d "$TEST_OUT" \
-  "$PROJ/src/com/feilianproxy/app/ClashConfig.java" \
-  "$PROJ/src/com/feilianproxy/app/SubscriptionServer.java" \
+  "$PROJ/src/com/feidu/proxy/PortListener.java" \
+  "$PROJ/src/com/feidu/proxy/ClashConfig.java" \
+  "$PROJ/src/com/feidu/proxy/SubscriptionServer.java" \
+  "$PROJ/tests/PortListenerTest.java" \
   "$PROJ/tests/SubscriptionTest.java"
-java -cp "$TEST_OUT" com.feilianproxy.app.SubscriptionTest \
+java -cp "$TEST_OUT" com.feidu.proxy.PortListenerTest
+java -cp "$TEST_OUT" com.feidu.proxy.SubscriptionTest \
   "$PROJ/assets/clash-rules.yaml" "$TEST_OUT/rules.yaml" "$TEST_OUT/subscription.yaml"
 python3 "$PROJ/tests/routing_test.py" "$TEST_OUT/subscription.yaml" "$MIHOMO_TEST_BIN"

@@ -72,14 +72,14 @@ try:
                     if ':'+str(control) in line:seen.add('control')
     logs.append(startup)
     api=urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    route='http://127.0.0.1:'+str(control)+'/proxies/'+urllib.parse.quote('手机飞连')
+    route='http://127.0.0.1:'+str(control)+'/proxies/'+urllib.parse.quote('手机代理')
     with api.open(route,timeout=4) as response:group=json.load(response)
-    assert group['all']==['Phone-VPN-LAN'],group
+    assert group['all']==['Phone-Proxy-LAN'],group
     print('Phone group:',group['all'],flush=True)
     global_route='http://127.0.0.1:'+str(control)+'/proxies/GLOBAL'
     with api.open(global_route,timeout=4) as response:global_group=json.load(response)
-    assert global_group['all']==['手机飞连','Phone-VPN-LAN','DIRECT'],global_group
-    assert global_group['now']=='手机飞连',global_group
+    assert global_group['all']==['手机代理','Phone-Proxy-LAN','DIRECT'],global_group
+    assert global_group['now']=='手机代理',global_group
     print('Native GLOBAL defaults to phone group',flush=True)
     proxy=urllib.request.build_opener(urllib.request.ProxyHandler({'http':'http://127.0.0.1:'+str(mixed)}))
     for mode,expected in [('rule',['PHONE','DIRECT']),('global',['PHONE','PHONE']),('direct',['DIRECT','DIRECT'])]:

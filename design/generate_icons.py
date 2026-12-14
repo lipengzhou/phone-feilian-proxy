@@ -14,14 +14,17 @@ from pathlib import Path
 
 DESIGN = Path(__file__).resolve().parent
 RES = DESIGN.parent / "res"
-TOP, BOTTOM = "#008CFF", "#0041FF"
+BACKGROUND = "#18181B"
+FOREGROUND = "#FAFAFA"
+FOLD_COLOR = "#D4D4D8"
+THEMED_BACKGROUND = "#F4F4F5"
 FRAME = "M64,62 L64,72 C64,75.314 61.314,78 58,78 L42,78 C38.686,78 36,75.314 36,72 L36,36 C36,32.686 38.686,30 42,30 L58,30 C61.314,30 64,32.686 64,36 L64,41"
 HOME = "M46,71 L54,71"
 WING = "M45,49 L77,37 L60,54 Z"
 FOLD = "M60,54 L77,37 L66,64 Z"
 ROUNDED = "M24,0 L84,0 C97.255,0 108,10.745 108,24 L108,84 C108,97.255 97.255,108 84,108 L24,108 C10.745,108 0,97.255 0,84 L0,24 C0,10.745 10.745,0 24,0 Z"
-ART = [(FRAME, None, "#FFFFFF", 4.5), (HOME, None, "#FFFFFF", 3),
-       (WING, "#FFFFFF", None, 0), (FOLD, "#D2EEFF", None, 0)]
+ART = [(FRAME, None, FOREGROUND, 4.5), (HOME, None, FOREGROUND, 3),
+       (WING, FOREGROUND, None, 0), (FOLD, FOLD_COLOR, None, 0)]
 
 
 def write(path, text):
@@ -35,7 +38,7 @@ def svg_art(mono=False):
         color = "#FFFFFF" if mono and fill else fill
         attrs = f'fill="{color or "none"}"'
         if stroke:
-            attrs += f' stroke="{stroke}" stroke-width="{width}" stroke-linecap="round" stroke-linejoin="round"'
+            attrs += f' stroke="{"#FFFFFF" if mono else stroke}" stroke-width="{width}" stroke-linecap="round" stroke-linejoin="round"'
         result.append(f'<path d="{path}" {attrs}/>')
     return "\n".join(result)
 
@@ -46,7 +49,7 @@ def vector_art(mono=False, notification=False):
         color = "#FFFFFF" if mono and fill else fill
         attrs = f'android:fillColor="{color or "@android:color/transparent"}"'
         if stroke:
-            attrs += f' android:strokeColor="{stroke}" android:strokeWidth="{width}" android:strokeLineCap="round" android:strokeLineJoin="round"'
+            attrs += f' android:strokeColor="{"#FFFFFF" if mono else stroke}" android:strokeWidth="{width}" android:strokeLineCap="round" android:strokeLineJoin="round"'
         result.append(f'    <path android:pathData="{path}" {attrs} />')
     if notification:
         # Fill more of a 24dp notification without the adaptive-icon padding.
@@ -67,8 +70,7 @@ def vector(body, size=108):
 
 def resources():
     write(DESIGN / "icon.svg", f'''<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 108 108">
-<defs><linearGradient id="blue" x1="0" y1="0" x2="0" y2="1"><stop stop-color="{TOP}"/><stop offset="1" stop-color="{BOTTOM}"/></linearGradient></defs>
-<path d="{ROUNDED}" fill="url(#blue)"/>
+<path d="{ROUNDED}" fill="{BACKGROUND}"/>
 <g transform="translate(-27 -27) scale(1.5)">{svg_art()}</g>
 </svg>
 ''')
@@ -81,17 +83,10 @@ def resources():
     write(RES / "drawable/ic_proxy_notification.xml", vector(vector_art(mono=True, notification=True), 24))
     write(RES / "drawable/ic_proxy_background.xml", f'''<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:angle="270" android:startColor="{TOP}" android:endColor="{BOTTOM}" />
+    <solid android:color="{BACKGROUND}" />
 </shape>
 ''')
-    background = f'''    <path android:pathData="{ROUNDED}">
-        <aapt:attr name="android:fillColor">
-            <gradient android:startX="0" android:startY="0" android:endX="0" android:endY="108" android:type="linear">
-                <item android:offset="0" android:color="{TOP}" />
-                <item android:offset="1" android:color="{BOTTOM}" />
-            </gradient>
-        </aapt:attr>
-    </path>'''
+    background = f'    <path android:pathData="{ROUNDED}" android:fillColor="{BACKGROUND}" />'
     logo_art = '    <group android:scaleX="1.5" android:scaleY="1.5" android:translateX="-27" android:translateY="-27">\n' + vector_art() + '\n    </group>'
     write(RES / "drawable/ic_proxy_logo.xml", vector(background + "\n" + logo_art))
     for api in [26, 33]:
@@ -162,10 +157,7 @@ def png(cairo, path, size, mask="rounded", mono=False, adaptive=False):
     else:
         draw_path(cairo, context, ROUNDED)
     cairo.clip(context)
-    gradient = cairo.pattern_create_linear(0, 0, 0, 108)
-    cairo.pattern_add_color_stop_rgb(gradient, 0, *rgb("#E5EDF5" if mono else TOP))
-    cairo.pattern_add_color_stop_rgb(gradient, 1, *rgb("#E5EDF5" if mono else BOTTOM))
-    cairo.set_source(context, gradient)
+    cairo.set_source_rgb(context, *rgb(THEMED_BACKGROUND if mono else BACKGROUND))
     cairo.paint(context)
     if adaptive:
         # Android displays the central 72dp of a 108dp adaptive layer.
@@ -174,10 +166,10 @@ def png(cairo, path, size, mask="rounded", mono=False, adaptive=False):
     for shape, fill, stroke, width in ART:
         draw_path(cairo, context, shape)
         if fill:
-            cairo.set_source_rgb(context, *rgb("#263C55" if mono else fill))
+            cairo.set_source_rgb(context, *rgb(BACKGROUND if mono else fill))
             cairo.fill(context)
         else:
-            cairo.set_source_rgb(context, *rgb("#263C55" if mono else stroke))
+            cairo.set_source_rgb(context, *rgb(BACKGROUND if mono else stroke))
             cairo.set_line_width(context, width)
             cairo.set_line_cap(context, 1)
             cairo.set_line_join(context, 1)
@@ -185,7 +177,6 @@ def png(cairo, path, size, mask="rounded", mono=False, adaptive=False):
     path.parent.mkdir(parents=True, exist_ok=True)
     status = cairo.surface_write_to_png(surface, str(path).encode())
     cairo.destroy(context)
-    cairo.pattern_destroy(gradient)
     cairo.surface_destroy(surface)
     if status:
         raise RuntimeError(f"PNG export failed: {path}, Cairo status {status}")

@@ -1,10 +1,9 @@
-package com.feilianproxy.app;
+package com.feidu.proxy;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
@@ -30,14 +29,7 @@ final class SubscriptionServer {
 
     synchronized void start(int port) throws IOException {
         if (isRunning()) return;
-        final ServerSocket listener = new ServerSocket();
-        try {
-            listener.setReuseAddress(true);
-            listener.bind(new InetSocketAddress(port), 16);
-        } catch (IOException failure) {
-            listener.close();
-            throw failure;
-        }
+        final ServerSocket listener = PortListener.bind(port, 16);
         final ThreadPoolExecutor pool = new ThreadPoolExecutor(2, 2, 0, TimeUnit.SECONDS,
                 new ArrayBlockingQueue<Runnable>(16), new ThreadFactory() {
                     @Override public Thread newThread(Runnable work) {
@@ -141,7 +133,7 @@ final class SubscriptionServer {
         String headers = "HTTP/1.1 " + code + " " + reason + "\r\n"
                 + "Content-Type: " + (yaml ? "application/yaml" : "text/plain") + "; charset=utf-8\r\n"
                 + "Content-Length: " + body.length + "\r\nCache-Control: no-store\r\nConnection: close\r\n"
-                + (yaml ? "Content-Disposition: inline; filename=phone-vpn.yaml\r\n" : "")
+                + (yaml ? "Content-Disposition: inline; filename=phone-proxy.yaml\r\n" : "")
                 + (code == 405 ? "Allow: GET, HEAD\r\n" : "") + "\r\n";
         OutputStream output = client.getOutputStream();
         output.write(headers.getBytes(StandardCharsets.US_ASCII));

@@ -212,7 +212,7 @@ public class MainActivity extends Activity {
         add(root, sectionTitle("连接地址", "点击右侧复制"), 20);
         LinearLayout addresses = card(0);
         add(root, addresses, 10);
-        addAddress(addresses, "usb", "USB · 本机转发", "socks5://127.0.0.1:" + ProxyService.PORT, false);
+        addAddress(addresses, "wifi", "局域网 · 推荐", "", true);
         View line = new View(this);
         line.setBackgroundColor(BORDER);
         LinearLayout.LayoutParams lineLp = new LinearLayout.LayoutParams(
@@ -220,7 +220,7 @@ public class MainActivity extends Activity {
         lineLp.leftMargin = dp(16);
         lineLp.rightMargin = dp(16);
         addresses.addView(line, lineLp);
-        addAddress(addresses, "wifi", "局域网 · 同一 Wi-Fi", "", true);
+        addAddress(addresses, "usb", "USB · 备用", "socks5://127.0.0.1:" + ProxyService.PORT, false);
     }
 
     private void addAddress(LinearLayout parent, String symbol, String label,
@@ -259,15 +259,15 @@ public class MainActivity extends Activity {
         LinearLayout tabs = row();
         tabs.setPadding(dp(4), dp(4), dp(4), dp(4));
         tabs.setBackground(shape(SOFT, 8, false));
-        usbTab = button("USB 连接", SOFT, MUTED, false);
         lanTab = button("局域网连接", SOFT, MUTED, false);
-        tabs.addView(usbTab, new LinearLayout.LayoutParams(0, dp(36), 1));
+        usbTab = button("USB 连接", SOFT, MUTED, false);
         tabs.addView(lanTab, new LinearLayout.LayoutParams(0, dp(36), 1));
-        usbTab.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { selectGuide(0); }
-        });
+        tabs.addView(usbTab, new LinearLayout.LayoutParams(0, dp(36), 1));
         lanTab.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { selectGuide(1); }
+        });
+        usbTab.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { selectGuide(0); }
         });
         guide.addView(tabs);
 
@@ -388,7 +388,10 @@ public class MainActivity extends Activity {
         usbTab.setTextColor(usb ? FOREGROUND : MUTED);
         lanTab.setTextColor(usb ? MUTED : FOREGROUND);
         subscriptionBlock.setVisibility(usb ? View.GONE : View.VISIBLE);
-        guideText.setText("1. 手机：点击上方「飞连 VPN」打开飞连并连接，"
+        guideText.setText((usb
+                ? "备用方式：手机与客户端不在同一局域网或无法互通时，可使用 USB 连接。\n\n"
+                : "推荐方式：手机与客户端在同一局域网时，直接连接，无需数据线。\n\n")
+                + "1. 手机：点击上方「飞连 VPN」打开飞连并连接，"
                 + "再返回本 App 点击「启动代理」。\n\n"
                 + (usb
                 ? "2. 用 USB 数据线连接手机与电脑，打开手机 USB 调试并允许这台电脑。"
